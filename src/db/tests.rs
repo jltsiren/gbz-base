@@ -500,6 +500,7 @@ fn index_reference_paths() {
 
 // Helper functions for GAF-base tests.
 
+#[cfg(feature = "gaf-base")]
 fn check_gaf_base(db: &GAFBase, nodes: usize, alignments: usize, rows: usize, bidirectional_gbwt: bool) {
     assert_eq!(db.nodes(), nodes, "Wrong number of nodes in GAF-base database");
     assert_eq!(db.alignments(), alignments, "Wrong number of alignments in GAF-base database");
@@ -507,6 +508,7 @@ fn check_gaf_base(db: &GAFBase, nodes: usize, alignments: usize, rows: usize, bi
     assert_eq!(db.bidirectional_gbwt(), bidirectional_gbwt, "Wrong GBWT bidirectionality in GAF-base database");
 }
 
+#[cfg(feature = "gaf-base")]
 fn check_gaf_base_tags(db: &GAFBase, name_tags: usize) {
     let tags = db.tags();
     let expected_tags = 5 + name_tags; // version, nodes, alignments, bidirectional, params
@@ -523,11 +525,16 @@ fn check_gaf_base_tags(db: &GAFBase, name_tags: usize) {
 
 // Tests for GAF-base.
 
+#[cfg(feature = "gaf-base")]
 const UNIDIRECTIONAL_NODES: usize = 2291;
+#[cfg(feature = "gaf-base")]
 const BIDIRECTIONAL_NODES: usize = 2324;
+#[cfg(feature = "gaf-base")]
 const ALIGNMENTS: usize = 12439;
+#[cfg(feature = "gaf-base")]
 const BLOCKS: usize = 14; // 1000 reads/block, with unaligned reads as a separate block.
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_empty() {
     let db_file = internal::create_gaf_base("empty.gaf", "empty.gbwt");
@@ -539,6 +546,7 @@ fn gaf_base_empty() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_plain_unidirectional() {
     let db_file = internal::create_gaf_base("micb-kir3dl1_HG003.gaf", "micb-kir3dl1_HG003.gbwt");
@@ -550,6 +558,7 @@ fn gaf_base_plain_unidirectional() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_plain_bidirectional() {
     let db_file = internal::create_gaf_base("micb-kir3dl1_HG003.gaf", "bidirectional.gbwt");
@@ -561,6 +570,7 @@ fn gaf_base_plain_bidirectional() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_gz_unidirectional() {
     let db_file = internal::create_gaf_base("micb-kir3dl1_HG003.gaf.gz", "micb-kir3dl1_HG003.gbwt");
@@ -572,6 +582,7 @@ fn gaf_base_gz_unidirectional() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_gz_bidirectional() {
     let db_file = internal::create_gaf_base("micb-kir3dl1_HG003.gaf.gz", "bidirectional.gbwt");
@@ -583,6 +594,7 @@ fn gaf_base_gz_bidirectional() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_build_gbwt() {
     // Lower the buffer size to make the test non-trivial to avoid allocating large buffers.
@@ -601,6 +613,7 @@ fn gaf_base_build_gbwt() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_no_quality() {
     let mut params = GAFBaseParams::default();
@@ -618,6 +631,7 @@ fn gaf_base_no_quality() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_no_optional() {
     let mut params = GAFBaseParams::default();
@@ -635,6 +649,7 @@ fn gaf_base_no_optional() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_ref_free() {
     let gbz_file = utils::get_test_data("micb-kir3dl1.gbz");
@@ -652,6 +667,7 @@ fn gaf_base_ref_free() {
     let _ = std::fs::remove_file(&db_file);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_ref_free_db() {
     let gbz_file = utils::get_test_data("micb-kir3dl1.gbz");
@@ -674,12 +690,21 @@ fn gaf_base_ref_free_db() {
     let _ = std::fs::remove_file(&gbz_base_file);
 }
 
+fn path_to_file_uri(path: &std::path::Path, query: &str) -> String {
+    let path_str = path.to_string_lossy().replace('\\', "/");
+    if path_str.starts_with('/') {
+        format!("file:{}?{}", path_str, query)
+    } else {
+        format!("file:/{}?{}", path_str, query)
+    }
+}
+
 #[test]
 fn gbz_base_uri_and_pragma() {
     let gbz_file = gbz::support::get_test_data("example.gbz");
     let db_file = internal::create_gbz_base_from_files(&gbz_file, None);
 
-    let uri = format!("file:{}?mode=ro", db_file.display());
+    let uri = path_to_file_uri(&db_file, "mode=ro");
     let database = GBZBase::open(std::path::Path::new(&uri)).expect("Failed to open GBZBase with file URI");
     assert!(
         database.execute_pragma("PRAGMA mmap_size = 67108864; PRAGMA cache_size = -8192;").is_ok(),
@@ -701,20 +726,23 @@ fn gbz_base_uri_and_pragma() {
     drop(database);
     let _ = std::fs::remove_file(&db_file);
 
-    let gaf_db_file = internal::create_gaf_base("empty.gaf", "empty.gbwt");
-    let gaf_uri = format!("file:{}?mode=ro", gaf_db_file.display());
-    let gaf_db = GAFBase::open(std::path::Path::new(&gaf_uri)).expect("Failed to open GAFBase with file URI");
-    assert!(
-        gaf_db.execute_pragma("PRAGMA mmap_size = 67108864; PRAGMA cache_size = -8192;").is_ok(),
-        "Failed to execute pragma on GAFBase"
-    );
-    let gaf_cache_size: i64 = gaf_db
-        .connection
-        .query_row("PRAGMA cache_size;", [], |row| row.get(0))
-        .expect("Failed to query PRAGMA cache_size on GAFBase");
-    assert_eq!(gaf_cache_size, -8192, "PRAGMA cache_size did not take effect on GAFBase");
-    drop(gaf_db);
-    let _ = std::fs::remove_file(&gaf_db_file);
+    #[cfg(feature = "gaf-base")]
+    {
+        let gaf_db_file = internal::create_gaf_base("empty.gaf", "empty.gbwt");
+        let gaf_uri = path_to_file_uri(&gaf_db_file, "mode=ro");
+        let gaf_db = GAFBase::open(std::path::Path::new(&gaf_uri)).expect("Failed to open GAFBase with file URI");
+        assert!(
+            gaf_db.execute_pragma("PRAGMA mmap_size = 67108864; PRAGMA cache_size = -8192;").is_ok(),
+            "Failed to execute pragma on GAFBase"
+        );
+        let gaf_cache_size: i64 = gaf_db
+            .connection
+            .query_row("PRAGMA cache_size;", [], |row| row.get(0))
+            .expect("Failed to query PRAGMA cache_size on GAFBase");
+        assert_eq!(gaf_cache_size, -8192, "PRAGMA cache_size did not take effect on GAFBase");
+        drop(gaf_db);
+        let _ = std::fs::remove_file(&gaf_db_file);
+    }
 }
 
 //-----------------------------------------------------------------------------

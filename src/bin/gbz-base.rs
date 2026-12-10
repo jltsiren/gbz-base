@@ -1,7 +1,12 @@
-use gbz_base::{GBZBase, GraphInterface, GraphReference, PathIndex};
+use gbz_base::{GBZBase, GraphInterface, PathIndex};
+#[cfg(feature = "gaf-base")]
+use gbz_base::GraphReference;
 use gbz_base::{Subgraph, SubgraphQuery, HaplotypeOutput, SnarlOutput};
+#[cfg(feature = "gaf-base")]
 use gbz_base::{GAFBase, ReadSet, AlignmentOutput};
-use gbz_base::{formats, utils};
+#[cfg(feature = "gaf-base")]
+use gbz_base::formats;
+use gbz_base::utils;
 use gbz_base::{Error, Result};
 
 use gbz::{FullPathName, Orientation, GBZ, GENERIC_SAMPLE};
@@ -9,7 +14,9 @@ use gbz::support;
 
 use simple_sds::{binaries, serialize};
 
-use std::fs::{self, OpenOptions};
+use std::fs;
+#[cfg(feature = "gaf-base")]
+use std::fs::OpenOptions;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -143,6 +150,7 @@ enum OutputFormat {
     Json,
 }
 
+#[cfg(feature = "gaf-base")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 enum AlignmentSelection {
     Overlapping,
@@ -150,6 +158,7 @@ enum AlignmentSelection {
     Contained,
 }
 
+#[cfg(feature = "gaf-base")]
 impl From<AlignmentSelection> for AlignmentOutput {
     fn from(value: AlignmentSelection) -> Self {
         match value {
@@ -230,18 +239,22 @@ struct QueryArgs {
     format: OutputFormat,
 
     /// GAF-base file (for GAF output)
+    #[cfg(feature = "gaf-base")]
     #[arg(long, value_name = "FILE")]
     gaf_base: Option<String>,
 
     /// GAF output file (for GAF output)
+    #[cfg(feature = "gaf-base")]
     #[arg(long, value_name = "FILE")]
     gaf_output: Option<String>,
 
     /// Write GAF output to stdout (no subgraph output)
+    #[cfg(feature = "gaf-base")]
     #[arg(long)]
     gaf_only: bool,
 
     /// Alignment selection (for GAF output)
+    #[cfg(feature = "gaf-base")]
     #[arg(long, value_name = "SELECTION", value_enum, default_value_t = AlignmentSelection::Clipped)]
     alignments: AlignmentSelection,
 }
@@ -252,12 +265,17 @@ struct QueryConfig {
     chains: Option<String>,
     cigar: bool,
     format: OutputFormat,
+    #[cfg(feature = "gaf-base")]
     gaf_base: Option<String>,
+    #[cfg(feature = "gaf-base")]
     gaf_output: Option<String>,
+    #[cfg(feature = "gaf-base")]
     gaf_only: bool,
+    #[cfg(feature = "gaf-base")]
     alignment_output: AlignmentOutput,
 }
 
+#[cfg(feature = "gaf-base")]
 impl QueryConfig {
     fn write_gaf(&self) -> bool {
         self.gaf_base.is_some()
@@ -283,6 +301,7 @@ fn query(args: QueryArgs) -> Result<()> {
         subgraph.from_gbz(&graph, Some(&path_index), chains.as_ref(), &config.query)?;
         subgraph_statistics(&subgraph);
         write_subgraph(&subgraph, &config)?;
+        #[cfg(feature = "gaf-base")]
         extract_gaf(GraphReference::Gbz(&graph), &subgraph, &config)?;
     } else {
         let database = GBZBase::open(&config.filename)?;
@@ -290,6 +309,7 @@ fn query(args: QueryArgs) -> Result<()> {
         subgraph.from_db(&mut graph, &config.query)?;
         subgraph_statistics(&subgraph);
         write_subgraph(&subgraph, &config)?;
+        #[cfg(feature = "gaf-base")]
         extract_gaf(GraphReference::Db(&mut graph), &subgraph, &config)?;
     }
 
@@ -302,6 +322,7 @@ fn query(args: QueryArgs) -> Result<()> {
 }
 
 fn build_query_config(args: QueryArgs) -> Result<QueryConfig> {
+    #[cfg(feature = "gaf-base")]
     validate_gaf_output(&args)?;
     let query = build_subgraph_query(&args)?;
     Ok(QueryConfig {
@@ -310,13 +331,18 @@ fn build_query_config(args: QueryArgs) -> Result<QueryConfig> {
         chains: args.chains,
         cigar: args.cigar,
         format: args.format,
+        #[cfg(feature = "gaf-base")]
         gaf_base: args.gaf_base,
+        #[cfg(feature = "gaf-base")]
         gaf_output: args.gaf_output,
+        #[cfg(feature = "gaf-base")]
         gaf_only: args.gaf_only,
+        #[cfg(feature = "gaf-base")]
         alignment_output: args.alignments.into(),
     })
 }
 
+#[cfg(feature = "gaf-base")]
 fn validate_gaf_output(args: &QueryArgs) -> Result<()> {
     if args.gaf_base.is_none() && (args.gaf_output.is_some() || args.gaf_only) {
         return Err(Error::invalid_query("GAF output requires --gaf-base"));
@@ -425,6 +451,7 @@ fn subgraph_statistics(subgraph: &Subgraph) {
 }
 
 fn write_subgraph(subgraph: &Subgraph, config: &QueryConfig) -> Result<()> {
+    #[cfg(feature = "gaf-base")]
     if config.gaf_only {
         return Ok(());
     }
@@ -435,6 +462,7 @@ fn write_subgraph(subgraph: &Subgraph, config: &QueryConfig) -> Result<()> {
     }
 }
 
+#[cfg(feature = "gaf-base")]
 fn extract_gaf(graph: GraphReference<'_, '_>, subgraph: &Subgraph, config: &QueryConfig) -> Result<()> {
     if !config.write_gaf() {
         return Ok(());

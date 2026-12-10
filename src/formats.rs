@@ -37,17 +37,26 @@
 //!
 //! There are two options for parsing alignment lines:
 //!
-//! * [`read_gaf_lines`]: Parse all GAF alignment lines from a reader.
-//! * [`read_gaf_file`]: Parse a GAF file, returning both header lines and alignments.
-//!
-//! Writing GAF alignment lines is currently implemented in [`crate::Alignment`].
+#![cfg_attr(feature = "gaf-base", doc = "* [`read_gaf_lines`]: Parse all GAF alignment lines from a reader.")]
+#![cfg_attr(feature = "gaf-base", doc = "* [`read_gaf_file`]: Parse a GAF file, returning both header lines and alignments.")]
+#![cfg_attr(feature = "gaf-base", doc = "")]
+#![cfg_attr(feature = "gaf-base", doc = "Writing GAF alignment lines is currently implemented in [`crate::Alignment`].")]
+#![cfg_attr(not(feature = "gaf-base"), doc = "* `read_gaf_lines`: Parse all GAF alignment lines from a reader (requires the `gaf-base` feature).")]
+#![cfg_attr(not(feature = "gaf-base"), doc = "* `read_gaf_file`: Parse a GAF file, returning both header lines and alignments (requires the `gaf-base` feature).")]
+#![cfg_attr(not(feature = "gaf-base"), doc = "")]
+#![cfg_attr(not(feature = "gaf-base"), doc = "Writing GAF alignment lines requires the `gaf-base` feature.")]
 
-use crate::{Alignment, Error, Result};
-use crate::{formats, utils};
+#[cfg(feature = "gaf-base")]
+use crate::Alignment;
+use crate::{Error, Result};
+#[cfg(feature = "gaf-base")]
+use crate::formats;
+use crate::utils;
 
 use std::fmt::Display;
 use std::io::{self, BufRead, Write};
 use std::ops::Range;
+#[cfg(feature = "gaf-base")]
 use std::path::Path;
 use std::str;
 
@@ -353,6 +362,9 @@ pub fn read_gaf_header_lines<R: BufRead>(reader: &mut R) -> io::Result<Vec<Strin
         if line.last() == Some(&b'\n') {
             line.pop();
         }
+        if line.last() == Some(&b'\r') {
+            line.pop();
+        }
         let line = String::from_utf8_lossy(&line).to_string();
         if line.starts_with("@HD") {
             let fields: Vec<&str> = line.split('\t').collect();
@@ -395,6 +407,7 @@ pub fn read_gaf_header_lines<R: BufRead>(reader: &mut R) -> io::Result<Vec<Strin
 ///     .expect("Unable to parse GAF lines");
 /// assert_eq!(alignments.len(), 9);
 /// ```
+#[cfg(feature = "gaf-base")]
 pub fn read_gaf_lines<R: BufRead>(reader: &mut R, first_line: Option<usize>) -> Result<Vec<Alignment>> {
     let mut line_num = first_line.unwrap_or(1);
     let mut result = Vec::new();
@@ -408,6 +421,9 @@ pub fn read_gaf_lines<R: BufRead>(reader: &mut R, first_line: Option<usize>) -> 
             continue;
         }
         if buf.last() == Some(&b'\n') {
+            buf.pop();
+        }
+        if buf.last() == Some(&b'\r') {
             buf.pop();
         }
         if buf.is_empty() {
@@ -443,6 +459,7 @@ pub fn read_gaf_lines<R: BufRead>(reader: &mut R, first_line: Option<usize>) -> 
 /// assert_eq!(headers.len(), 2);
 /// assert_eq!(alignments.len(), 9);
 /// ```
+#[cfg(feature = "gaf-base")]
 pub fn read_gaf_file<P: AsRef<Path>>(filename: P) -> Result<(Vec<String>, Vec<Alignment>)> {
     let mut reader = utils::open_file(filename)?;
     let headers = read_gaf_header_lines(&mut reader)?;

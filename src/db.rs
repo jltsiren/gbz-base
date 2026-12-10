@@ -1,19 +1,29 @@
 //! GBZ-base and GAF-base: SQLite databases storing a GBZ graph and sequence alignments to the graph.
 
+#[cfg(feature = "gaf-base")]
 use crate::{Alignment, AlignmentBlock};
 use crate::error::{Error, Result};
+#[cfg(feature = "gaf-base")]
 use crate::formats::{self, JSONValue};
-use crate::utils::{self, PathStartSource};
+use crate::utils;
+#[cfg(feature = "gaf-base")]
+use crate::utils::PathStartSource;
 
+#[cfg(feature = "gaf-base")]
 use std::io::BufRead;
 use std::path::Path;
+use std::fs;
+#[cfg(feature = "gaf-base")]
 use std::sync::{mpsc, Arc};
-use std::{fs, thread};
+#[cfg(feature = "gaf-base")]
+use std::thread;
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, Row, Statement};
 use rusqlite::types::{ToSql, FromSql};
 
-use gbz::{FullPathName, GBWT, GBWTBuilder, GBZ, GraphName, Orientation, Pos};
+use gbz::{FullPathName, GBWT, GBZ, GraphName, Orientation, Pos};
+#[cfg(feature = "gaf-base")]
+use gbz::GBWTBuilder;
 use gbz::algorithms;
 use gbz::bwt::{BWT, Record};
 use gbz::support::{self, Tags, Chains};
@@ -581,6 +591,7 @@ impl GBZBase {
 /// drop(db);
 /// let _ = std::fs::remove_file(&db_file);
 /// ```
+#[cfg(feature = "gaf-base")]
 #[derive(Debug)]
 pub struct GAFBase {
     pub(crate) connection: Connection,
@@ -593,6 +604,7 @@ pub struct GAFBase {
 }
 
 /// Using the database.
+#[cfg(feature = "gaf-base")]
 impl GAFBase {
     // Key for database version.
     const KEY_VERSION: &'static str = "version";
@@ -789,6 +801,7 @@ impl GAFBase {
 //-----------------------------------------------------------------------------
 
 // Statistics for the encoded alignments in the database.
+#[cfg(feature = "gaf-base")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
  struct AlignmentStats {
     pub alignments: usize,
@@ -801,6 +814,7 @@ impl GAFBase {
     pub optional_bytes: usize,
 }
 
+#[cfg(feature = "gaf-base")]
 impl AlignmentStats {
     pub fn new() -> Self {
         Self {
@@ -828,6 +842,7 @@ impl AlignmentStats {
 }
 
 /// GAF-base construction parameters.
+#[cfg(feature = "gaf-base")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GAFBaseParams {
     /// Number of alignments in a block (database row).
@@ -858,6 +873,7 @@ pub struct GAFBaseParams {
     pub store_optional_fields: bool,
 }
 
+#[cfg(feature = "gaf-base")]
 impl GAFBaseParams {
     /// Default block size in alignments.
     pub const BLOCK_SIZE: usize = 1000;
@@ -909,6 +925,7 @@ impl GAFBaseParams {
     }
 }
 
+#[cfg(feature = "gaf-base")]
 impl Default for GAFBaseParams {
     fn default() -> Self {
         Self {
@@ -926,6 +943,7 @@ impl Default for GAFBaseParams {
 // NOTE: If we are willing to use a reference, we could reuse `edges` in the `Nodes` table from it.
 
 /// Creating the database.
+#[cfg(feature = "gaf-base")]
 impl GAFBase {
     /// Creates a new database from the alignments in file `gaf_file` and stores the database in file `db_file`.
     ///

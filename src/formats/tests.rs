@@ -475,13 +475,19 @@ fn gaf_from_reader() {
         }
 
         // Check the alignments.
-        let alignments = read_gaf_lines(&mut reader, Some(header_lines + 1));
-        assert!(alignments.is_ok(), "Failed to read GAF alignments from file {}: {}", filename, alignments.unwrap_err());
-        let alignments = alignments.unwrap();
-        assert_eq!(alignments.len(), alignment_lines, "Wrong number of GAF alignments in file {}", filename);
+        #[cfg(feature = "gaf-base")]
+        {
+            let alignments = read_gaf_lines(&mut reader, Some(header_lines + 1));
+            assert!(alignments.is_ok(), "Failed to read GAF alignments from file {}: {}", filename, alignments.unwrap_err());
+            let alignments = alignments.unwrap();
+            assert_eq!(alignments.len(), alignment_lines, "Wrong number of GAF alignments in file {}", filename);
+        }
+        #[cfg(not(feature = "gaf-base"))]
+        let _ = alignment_lines;
     }
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_from_file() {
     let test_cases = gaf_reading_test_cases();

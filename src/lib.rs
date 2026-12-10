@@ -46,8 +46,12 @@
 //! Given a query subgraph, we want to find blocks where the interval overlaps with the subgraph.
 //! These blocks must then be decompressed, as they may contain alignments to the subgraph.
 //!
-//! See [`GAFBase`], [`GAFBaseInterface`], and [`ReadSet`] for the database interface.
-//! See [`alignment`], [`Alignment`], and [`AlignmentBlock`] for more details.
+//! GAF-base support is enabled by default with the `gaf-base` Cargo feature.
+//! Build with `default-features = false` to disable it (e.g. on Windows, where `htscodecs-wrapper` is not currently supported).
+//!
+#![cfg_attr(feature = "gaf-base", doc = "See [`GAFBase`], [`GAFBaseInterface`], and [`ReadSet`] for the database interface.")]
+#![cfg_attr(feature = "gaf-base", doc = "See [`alignment`], [`Alignment`], and [`AlignmentBlock`] for more details.")]
+#![cfg_attr(not(feature = "gaf-base"), doc = "Enable the `gaf-base` feature to include `GAFBase`, `GAFBaseInterface`, `ReadSet`, `alignment`, `Alignment`, and `AlignmentBlock`.")]
 //!
 //! # Error handling
 //!
@@ -56,13 +60,17 @@
 //! that exceeded a safety limit.
 //! See the [`error`] module for details.
 
+#[cfg(feature = "gaf-base")]
 pub mod alignment;
 pub mod db;
 pub mod error;
 pub mod formats;
+#[cfg(feature = "gaf-base")]
 pub mod gaf_base_interface;
+#[cfg(feature = "gaf-base")]
 pub mod gaf_sort;
 pub mod path_index;
+#[cfg(feature = "gaf-base")]
 pub mod read_set;
 pub mod subgraph;
 pub mod utils;
@@ -71,13 +79,18 @@ pub mod utils;
 #[cfg(test)]
 pub(crate) mod internal;
 
+#[cfg(feature = "gaf-base")]
 pub use alignment::{Alignment, AlignmentBlock};
+#[cfg(feature = "gaf-base")]
 pub use alignment::mapping::{Difference, Mapping};
 pub use db::{GBZBase, GBZPath, GBZRecord, GraphInterface, GraphReference};
+#[cfg(feature = "gaf-base")]
 pub use db::{GAFBase, GAFBaseParams};
 pub use error::{Error, ErrorKind, Result};
+#[cfg(feature = "gaf-base")]
 pub use gaf_base_interface::{GAFBaseInterface, GAFBaseIter};
 pub use path_index::PathIndex;
+#[cfg(feature = "gaf-base")]
 pub use read_set::{ReadSet, AlignmentOutput};
 pub use subgraph::{CigarOp, HaplotypeWalk, Subgraph};
 pub use subgraph::query::{SubgraphQuery, AlignmentMode, DistanceMode, HaplotypeOutput, SnarlOutput};

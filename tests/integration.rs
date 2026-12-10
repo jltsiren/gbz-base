@@ -1,19 +1,30 @@
 //! Integration tests for binaries.
 
 use std::collections::HashSet;
+#[cfg(feature = "gaf-base")]
 use std::io::{BufRead, BufReader, Write};
 use std::fs;
 use std::ops::Range;
 use std::path::PathBuf;
-use std::process::{Command, Output, ExitStatus, Stdio};
+use std::process::{Command, Output, ExitStatus};
+#[cfg(feature = "gaf-base")]
+use std::process::Stdio;
 
 use gbz_base::{GBZBase, GraphInterface, SnarlOutput, PathIndex};
+#[cfg(feature = "gaf-base")]
 use gbz_base::{GAFBase, GAFBaseParams, GraphReference};
-use gbz_base::{Subgraph, SubgraphQuery, HaplotypeOutput, ReadSet, AlignmentOutput};
+use gbz_base::{Subgraph, SubgraphQuery, HaplotypeOutput};
+#[cfg(feature = "gaf-base")]
+use gbz_base::{ReadSet, AlignmentOutput};
+#[cfg(feature = "gaf-base")]
 use gbz_base::Alignment;
+#[cfg(feature = "gaf-base")]
 use gbz_base::formats::TypedField;
+#[cfg(feature = "gaf-base")]
 use gbz_base::gaf_sort::{sort_gaf, SortParameters, KeyType};
-use gbz_base::{formats, utils};
+#[cfg(feature = "gaf-base")]
+use gbz_base::formats;
+use gbz_base::utils;
 use gbz_base::Error;
 
 use gbz::{GBZ, FullPathName, Orientation};
@@ -69,11 +80,13 @@ fn compare_files(file1: &PathBuf, file2: &PathBuf) -> bool {
     content1 == content2
 }
 
+#[cfg(feature = "gaf-base")]
 fn count_lines_in_file(file: &PathBuf) -> usize {
     let content = fs::read_to_string(file).expect(&format!("Failed to read file: {}", file.display()));
     content.lines().count()
 }
 
+#[cfg(feature = "gaf-base")]
 fn count_lines(data: &[u8]) -> usize {
     let content = String::from_utf8_lossy(data);
     content.lines().count()
@@ -81,12 +94,13 @@ fn count_lines(data: &[u8]) -> usize {
 
 //-----------------------------------------------------------------------------
 
-fn get_binary_path(binary_name: &str) -> std::path::PathBuf {
-    let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    path.push("target");
-    path.push("debug");
-    path.push(binary_name);
-    path
+fn get_binary_path(binary_name: &str) -> PathBuf {
+    match binary_name {
+        "gbz-base" => PathBuf::from(env!("CARGO_BIN_EXE_gbz-base")),
+        #[cfg(feature = "gaf-base")]
+        "gaf-base" => PathBuf::from(env!("CARGO_BIN_EXE_gaf-base")),
+        _ => panic!("Unknown binary: {}", binary_name),
+    }
 }
 
 fn build_gbz_base_truth(
@@ -101,6 +115,7 @@ fn build_gbz_base_truth(
     truth_file
 }
 
+#[cfg(feature = "gaf-base")]
 fn sort_gaf_to_temp(temp_files: &mut TempFileHandler, input_file: &PathBuf) -> PathBuf {
     let sorted_file = temp_files.new_file("sorted");
     sort_gaf(input_file, &sorted_file, &SortParameters::default())
@@ -108,6 +123,7 @@ fn sort_gaf_to_temp(temp_files: &mut TempFileHandler, input_file: &PathBuf) -> P
     sorted_file
 }
 
+#[cfg(feature = "gaf-base")]
 fn build_gaf_base_truth(
     temp_files: &mut TempFileHandler,
     sorted_input: &PathBuf, gbwt_file: Option<&PathBuf>, graph_file: Option<&PathBuf>,
@@ -237,6 +253,7 @@ fn gbz_base_construct_with_chains() {
 
 // Tests for `gaf-base sort`.
 
+#[cfg(feature = "gaf-base")]
 fn run_gaf_base_sort(input_file: &PathBuf, output_file: Option<&PathBuf>, params: &SortParameters) -> Output {
     let mut args = vec![String::from("sort")];
     if let Some(output_file) = output_file {
@@ -274,6 +291,7 @@ fn run_gaf_base_sort(input_file: &PathBuf, output_file: Option<&PathBuf>, params
         .expect("Failed to execute gaf-base sort")
 }
 
+#[cfg(feature = "gaf-base")]
 fn run_gaf_base_sort_with_preset(
     input_file: &PathBuf, output_file: &PathBuf,
     preset: &str, other_args: &[String]
@@ -294,6 +312,7 @@ fn run_gaf_base_sort_with_preset(
     assert!(result.status.success(), "gaf-base sort with preset {} and args {:?} failed with status: {}", preset, other_args, result.status);
 }
 
+#[cfg(feature = "gaf-base")]
 fn count_merge_rounds(stderr: &[u8]) -> usize {
     let stderr_str = String::from_utf8_lossy(stderr);
     let lines = stderr_str.lines();
@@ -310,6 +329,7 @@ fn count_merge_rounds(stderr: &[u8]) -> usize {
     rounds
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_sort() {
     let mut temp_files = TempFileHandler::new();
@@ -353,6 +373,7 @@ fn gaf_base_sort() {
     assert!(!progress_output.stderr.is_empty(), "gaf-base sort did not produce stderr output with --progress");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_sort_stable() {
     let mut temp_files = TempFileHandler::new();
@@ -370,6 +391,7 @@ fn gaf_base_sort_stable() {
     assert!(stable_output.stderr.is_empty(), "gaf-base sort produced stderr output with --stable");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_sort_shuffle() {
     let mut temp_files = TempFileHandler::new();
@@ -387,6 +409,7 @@ fn gaf_base_sort_shuffle() {
     assert!(shuffled_output.stderr.is_empty(), "gaf-base sort produced stderr output with --key-type hash");
 }
 
+#[cfg(feature = "gaf-base")]
 fn expect_merge_rounds(input_file: &PathBuf, truth: &[u8], params: &SortParameters, expected_rounds: usize) {
     let output = run_gaf_base_sort(input_file, None, params);
     assert!(output.status.success(), "gaf-base sort failed with {} merge round(s)", expected_rounds);
@@ -396,6 +419,7 @@ fn expect_merge_rounds(input_file: &PathBuf, truth: &[u8], params: &SortParamete
     assert_eq!(rounds, expected_rounds, "wrong number of merge rounds");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_sort_params() {
     let mut temp_files = TempFileHandler::new();
@@ -459,6 +483,7 @@ fn gaf_base_sort_params() {
     }
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_sort_presets() {
     let mut temp_files = TempFileHandler::new();
@@ -498,6 +523,7 @@ fn gaf_base_sort_presets() {
 
 // We assume that the sorted input file is a temporary file if no output file is provided.
 // Otherwise there may be conflicts with multiple tests running in parallel.
+#[cfg(feature = "gaf-base")]
 fn run_gaf_base_construct(
     temp_files: &mut TempFileHandler,
     sorted_input: &PathBuf, gbwt_file: Option<&PathBuf>, graph_file: Option<&PathBuf>, output_file: Option<&PathBuf>,
@@ -545,6 +571,7 @@ fn run_gaf_base_construct(
     (output_file, result.status)
 }
 
+#[cfg(feature = "gaf-base")]
 fn run_gaf_base_construct_with_preset(
     sorted_input: &PathBuf, output_file: &PathBuf,
     preset: &str, other_args: &[String]
@@ -565,6 +592,7 @@ fn run_gaf_base_construct_with_preset(
     assert!(result.status.success(), "gaf-base construct with preset {} and args {:?} failed with status: {}", preset, other_args, result.status);
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_construct() {
     // In this test, we also check that we can build GAF-base from the output of
@@ -628,6 +656,7 @@ fn gaf_base_construct() {
     assert!(compare_files(&explicit_output_file, &truth_file), "Explicit output file does not match truth file");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_construct_ref_free() {
     let mut temp_files = TempFileHandler::new();
@@ -647,6 +676,7 @@ fn gaf_base_construct_ref_free() {
     assert!(compare_files(&output_file, &truth_file), "Output file does not match truth file");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_construct_with_gbwt() {
     let mut temp_files = TempFileHandler::new();
@@ -666,6 +696,7 @@ fn gaf_base_construct_with_gbwt() {
     assert!(compare_files(&output_file, &truth_file), "Output file does not match truth file");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_construct_no_quality() {
     let mut temp_files = TempFileHandler::new();
@@ -685,6 +716,7 @@ fn gaf_base_construct_no_quality() {
     assert!(compare_files(&output_file, &truth_file), "Output file does not match truth file");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_construct_no_optional() {
     let mut temp_files = TempFileHandler::new();
@@ -704,6 +736,7 @@ fn gaf_base_construct_no_optional() {
     assert!(compare_files(&output_file, &truth_file), "Output file does not match truth file");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_construct_block_sizes() {
     let mut temp_files = TempFileHandler::new();
@@ -726,6 +759,7 @@ fn gaf_base_construct_block_sizes() {
     }
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_construct_presets() {
     let mut temp_files = TempFileHandler::new();
@@ -762,6 +796,7 @@ fn gaf_base_construct_presets() {
 // identical to the input. (For example, the representation is normalized and the order
 // of optional fields may change).
 
+#[cfg(feature = "gaf-base")]
 fn run_gaf_base_decompress(
     input_file: &PathBuf, output_file: Option<&PathBuf>, graph_file: Option<&PathBuf>,
     chunk_size: Option<usize>
@@ -788,6 +823,7 @@ fn run_gaf_base_decompress(
         .expect("Failed to execute gaf-base decompress")
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_decompress() {
     let mut temp_files = TempFileHandler::new();
@@ -1191,6 +1227,7 @@ fn gbz_base_query_between() {
 
 // Returns GAF output.
 // We assume that the subgraph query itself has been tested earlier.
+#[cfg(feature = "gaf-base")]
 fn run_gbz_gaf_base_query(
     temp_files: &mut TempFileHandler,
     graph_file: &PathBuf, gaf_base_file: &PathBuf,
@@ -1226,6 +1263,7 @@ fn run_gbz_gaf_base_query(
     }
 }
 
+#[cfg(feature = "gaf-base")]
 fn write_gaf(read_set: &ReadSet, subgraph: &Subgraph) -> Vec<u8> {
     let mut output = Vec::new();
     formats::write_gaf_file_header(&mut output, None).expect("Failed to write GAF file header");
@@ -1239,6 +1277,7 @@ fn write_gaf(read_set: &ReadSet, subgraph: &Subgraph) -> Vec<u8> {
 
 // Returns GAF output.
 // We assume that the subgraph query itself has been tested earlier.
+#[cfg(feature = "gaf-base")]
 fn run_subgraph_query_with_gbz_gaf(
     graph: &GBZ, path_index: Option<&PathIndex>, gaf_base: &GAFBase,
     query: &SubgraphQuery, output: AlignmentOutput
@@ -1253,6 +1292,7 @@ fn run_subgraph_query_with_gbz_gaf(
 
 // Returns GAF output.
 // We assume that the subgraph query itself has been tested earlier.
+#[cfg(feature = "gaf-base")]
 fn run_subgraph_query_with_db_gaf(
     interface: &mut GraphInterface, gaf_base: &GAFBase,
     query: &SubgraphQuery, output: AlignmentOutput
@@ -1265,6 +1305,7 @@ fn run_subgraph_query_with_db_gaf(
     write_gaf(&read_set.unwrap(), &subgraph)
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gbz_base_query_with_gaf_base() {
     let mut temp_files = TempFileHandler::new();
@@ -1311,6 +1352,7 @@ fn gbz_base_query_with_gaf_base() {
 
 // Tests for `gaf-base batch`.
 
+#[cfg(feature = "gaf-base")]
 fn run_gaf_base_batch(gaf_base_file: &PathBuf, ref_free_gaf_base: bool, gaf_file: &PathBuf, queries: &[(usize, usize)], include_ids: bool, test_case: &str) {
     let (_, alignments) = formats::read_gaf_file(gaf_file)
         .expect(&format!("Failed to read GAF file for {}", test_case));
@@ -1385,6 +1427,7 @@ fn run_gaf_base_batch(gaf_base_file: &PathBuf, ref_free_gaf_base: bool, gaf_file
     assert!(status.success(), "Child process exited with an error for {}", test_case);
 }
 
+#[cfg(feature = "gaf-base")]
 fn boundary_node_pairs() -> Vec<(usize, usize)> {
     vec![
         (400, 403),   // Adjacent boundary nodes in the first component.
@@ -1395,6 +1438,7 @@ fn boundary_node_pairs() -> Vec<(usize, usize)> {
     ]
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_batch_ref_based() {
     let mut temp_files = TempFileHandler::new();
@@ -1409,6 +1453,7 @@ fn gaf_base_batch_ref_based() {
     run_gaf_base_batch(&gaf_base_file, false, &gaf_file, &queries, false, "queries");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_batch_ref_free() {
     let mut temp_files = TempFileHandler::new();
@@ -1424,6 +1469,7 @@ fn gaf_base_batch_ref_free() {
     run_gaf_base_batch(&gaf_base_file, true, &gaf_file, &queries, false, "queries");
 }
 
+#[cfg(feature = "gaf-base")]
 #[test]
 fn gaf_base_batch_with_ids() {
     let mut temp_files = TempFileHandler::new();
