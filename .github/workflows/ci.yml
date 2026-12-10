@@ -1,0 +1,32 @@
+name: CI tests
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  Ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Run tests
+      run: cargo test
+    - name: Build docs
+      run: cargo doc
+    - name: Release build
+      run: cargo build --release
+  macOS:
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Run tests
+      run: cargo test
+    - name: Build docs
+      run: cargo doc
+    - name: Release build
+      run: cargo build --release
