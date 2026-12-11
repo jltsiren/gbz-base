@@ -1,19 +1,28 @@
-use crate::{GBZBase, GraphInterface, GraphReference};
+use crate::{GBZBase, GraphInterface};
+#[cfg(feature = "gaf-base")]
+use crate::GraphReference;
+#[cfg(feature = "gaf-base")]
 use crate::{GAFBase, GAFBaseParams, GAFBaseInterface};
-use crate::{Alignment, PathIndex};
-use crate::{formats, utils};
+#[cfg(feature = "gaf-base")]
+use crate::Alignment;
+use crate::PathIndex;
+#[cfg(feature = "gaf-base")]
+use crate::formats;
+use crate::utils;
 
 use gbz::GBZ;
 use gbz::support::{self, Chains};
 
 use simple_sds::{binaries, serialize};
 
+#[cfg(feature = "gaf-base")]
 use rusqlite::{Connection, OpenFlags};
 
 use std::path::{Path, PathBuf};
 
 //-----------------------------------------------------------------------------
 
+#[cfg(feature = "gaf-base")]
 pub(crate) fn open_connection(filename: &Path) -> crate::Result<Connection> {
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_URI;
     let connection = Connection::open_with_flags(filename, flags)?;
@@ -58,11 +67,13 @@ pub(crate) fn create_graph_interface(database: &GBZBase) -> GraphInterface<'_> {
 // GAF-base utilities.
 
 // If `gbwt_part` is empty, build a new GBWT index.
+#[cfg(feature = "gaf-base")]
 pub(crate) fn create_gaf_base(gaf_part: &'static str, gbwt_part: &'static str) -> PathBuf {
     create_gaf_base_with_params(gaf_part, gbwt_part, GraphReference::None, &GAFBaseParams::default())
 }
 
 // If `gbwt_part` is empty, build a new GBWT index.
+#[cfg(feature = "gaf-base")]
 pub(crate) fn create_gaf_base_with_params(gaf_part: &'static str, gbwt_part: &'static str, graph: GraphReference<'_, '_>, params: &GAFBaseParams) -> PathBuf {
     let gaf_file = utils::get_test_data(gaf_part);
     let gbwt_file = if gbwt_part.is_empty() {
@@ -76,6 +87,7 @@ pub(crate) fn create_gaf_base_with_params(gaf_part: &'static str, gbwt_part: &'s
     db_file
 }
 
+#[cfg(feature = "gaf-base")]
 pub(crate) fn open_gaf_base(db_file: &Path) -> GAFBase {
     let db = GAFBase::open(db_file);
     assert!(db.is_ok(), "Failed to open GAF-base database: {}", db.unwrap_err());
@@ -83,6 +95,7 @@ pub(crate) fn open_gaf_base(db_file: &Path) -> GAFBase {
     db.unwrap()
 }
 
+#[cfg(feature = "gaf-base")]
 pub(crate) fn create_gaf_base_interface(conn: &GAFBase) -> GAFBaseInterface<'_> {
     let interface = GAFBaseInterface::new(conn);
     assert!(interface.is_ok(), "Failed to create GAF-base interface: {}", interface.unwrap_err());
@@ -93,6 +106,7 @@ pub(crate) fn create_gaf_base_interface(conn: &GAFBase) -> GAFBaseInterface<'_> 
 
 // Files for the GAF-base test case (from vg haplotype sampling).
 
+#[cfg(feature = "gaf-base")]
 pub(crate) fn load_gaf_base_gbz() -> GBZ {
     let gbz_file = utils::get_test_data("micb-kir3dl1.gbz");
     let result = serialize::load_from(&gbz_file);
@@ -100,6 +114,7 @@ pub(crate) fn load_gaf_base_gbz() -> GBZ {
     result.unwrap()
 }
 
+#[cfg(feature = "gaf-base")]
 pub(crate) fn create_gaf_base_db() -> (GBZBase, PathBuf) {
     let gbz_file = utils::get_test_data("micb-kir3dl1.gbz");
     let db_file = create_gbz_base_from_files(&gbz_file, None);
@@ -107,6 +122,7 @@ pub(crate) fn create_gaf_base_db() -> (GBZBase, PathBuf) {
     (db, db_file)
 }
 
+#[cfg(feature = "gaf-base")]
 pub(crate) fn load_gaf_base_reads(gzip_compressed: bool) -> Vec<Alignment> {
     let gaf_part = if gzip_compressed {
         "micb-kir3dl1_HG003.gaf.gz"

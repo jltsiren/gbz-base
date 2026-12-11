@@ -1,6 +1,8 @@
-use gbz_base::{GBZBase, GraphInterface, GraphReference, GAFBase, PathIndex};
-use gbz_base::{Subgraph, ReadSet};
-use gbz_base::{SubgraphQuery, HaplotypeOutput, SnarlOutput, AlignmentOutput};
+use gbz_base::{GBZBase, GraphInterface, PathIndex};
+#[cfg(feature = "gaf-base")]
+use gbz_base::{GAFBase, GraphReference, ReadSet, AlignmentOutput};
+use gbz_base::Subgraph;
+use gbz_base::{SubgraphQuery, HaplotypeOutput, SnarlOutput};
 use gbz_base::utils;
 use gbz_base::Error;
 
@@ -26,6 +28,7 @@ fn main() -> Result<(), Error> {
     let queries = generate_queries(&config).map_err(Error::invalid_query)?;
 
     // Open GAF-base.
+    #[cfg(feature = "gaf-base")]
     let gaf_base = if let Some(gaf_base_file) = &config.gaf_base_file {
         Some(GAFBase::open(gaf_base_file)?)
     } else {
@@ -47,11 +50,25 @@ fn main() -> Result<(), Error> {
         eprintln!("Loaded the graph and indexed reference paths in {:.3} seconds", seconds);
         eprintln!();
         let source = GraphSource::Gbz { graph: &graph, path_index: &path_index, chains: chains.as_ref() };
-        run_queries(source, gaf_base.as_ref(), &queries, &config)?
+        #[cfg(feature = "gaf-base")]
+        {
+            run_queries(source, gaf_base.as_ref(), &queries, &config)?
+        }
+        #[cfg(not(feature = "gaf-base"))]
+        {
+            run_queries(source, &queries, &config)?
+        }
     } else {
         let gbz_base = GBZBase::open(config.gbz_base_file.as_ref().unwrap())?;
         let mut graph = GraphInterface::new(&gbz_base)?;
-        run_queries(GraphSource::Db(&mut graph), gaf_base.as_ref(), &queries, &config)?
+        #[cfg(feature = "gaf-base")]
+        {
+            run_queries(GraphSource::Db(&mut graph), gaf_base.as_ref(), &queries, &config)?
+        }
+        #[cfg(not(feature = "gaf-base"))]
+        {
+            run_queries(GraphSource::Db(&mut graph), &queries, &config)?
+        }
     };
     report_results(&queries, &results, &config);
 
@@ -87,6 +104,7 @@ impl<'graph> GraphSource<'_, 'graph> {
     }
 
     // Returns a reference to the graph for extracting alignments.
+    #[cfg(feature = "gaf-base")]
     fn graph_reference(&mut self) -> GraphReference<'_, 'graph> {
         match self {
             GraphSource::Gbz { graph, .. } => GraphReference::Gbz(graph),
@@ -97,6 +115,7 @@ impl<'graph> GraphSource<'_, 'graph> {
 
 fn run_queries(
     mut source: GraphSource<'_, '_>,
+    #[cfg(feature = "gaf-base")]
     gaf_base: Option<&GAFBase>,
     queries: &[SubgraphQuery],
     config: &Config
@@ -109,6 +128,7 @@ fn run_queries(
         let mut subgraph = Subgraph::new();
         source.extract(&mut subgraph, query)?;
         result.nodes = subgraph.nodes();
+        #[cfg(feature = "gaf-base")]
         if let Some(gaf_base) = gaf_base {
             let graph_ref = source.graph_reference();
             let read_set = ReadSet::new(graph_ref, &subgraph, gaf_base, AlignmentOutput::Clipped)?;
@@ -137,6 +157,7 @@ struct Config {
     gbz_file: Option<String>,
     gbz_base_file: Option<String>,
     chains_file: Option<String>,
+    #[cfg(feature = "gaf-base")]
     gaf_base_file: Option<String>,
     faidx_file: String,
 
@@ -158,6 +179,7 @@ impl Default for Config {
             gbz_file: None,
             gbz_base_file: None,
             chains_file: None,
+            #[cfg(feature = "gaf-base")]
             gaf_base_file: None,
             faidx_file: String::new(),
             sample_name: String::new(),
@@ -190,6 +212,7 @@ impl Config {
         opts.optopt("", "gbz", "GBZ file for the graph (one of --gbz and --gbz-base is required)", "FILE");
         opts.optopt("", "gbz-base", "GBZ-base file for the graph (one of --gbz and --gbz-base is required)", "FILE");
         opts.optopt("", "chains", "top-level chains file (required for --snarls with --gbz)", "FILE");
+        #[cfg(feature = "gaf-base")]
         opts.optopt("", "gaf-base", "GAF-base file for the alignments (optional)", "FILE");
         opts.reqopt("", "faidx", "faidx file for the reference (required)", "FILE");
         opts.reqopt("", "sample", "sample name for reference paths (required)", "NAME");
@@ -221,7 +244,10 @@ impl Config {
         if config.chains_file.is_some() && config.gbz_file.is_none() {
             return Err(String::from("Option --chains can only be used with --gbz"));
         }
-        config.gaf_base_file = matches.opt_str("gaf-base");
+        #[cfg(feature = "gaf-base")]
+        {
+            config.gaf_base_file = matches.opt_str("gaf-base");
+        }
         config.faidx_file = matches.opt_str("faidx").unwrap();
 
         config.sample_name = matches.opt_str("sample").unwrap();
@@ -374,6 +400,7 @@ fn report_results(queries: &[SubgraphQuery], results: &[QueryResult], config: &C
     eprintln!();
     let total_nodes: f64 = results.iter().map(|r| r.nodes as f64).sum();
     eprintln!("Subgraph nodes: {:.3}", total_nodes / divisor);
+    #[cfg(feature = "gaf-base")]
     if config.gaf_base_file.is_some() {
         let total_fragments: f64 = results.iter().map(|r| r.fragments as f64).sum();
         eprintln!("Fragments: {:.3}", total_fragments / divisor);

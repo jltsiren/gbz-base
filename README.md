@@ -28,6 +28,14 @@ You will then have the following binaries in `target/release/`:
   * `gaf-base decompress` converts GAF-base back to GAF (`db2gaf` until version 0.5.1).
   * `gaf-base batch` executes multiple GAF-base queries.
 
+GAF-base support is enabled by default via the `gaf-base` feature, which requires `htscodecs-wrapper` (currently supported only on Unix-like systems). On Windows or for GBZ-only builds, disable default features:
+
+```sh
+cargo build --release --no-default-features
+```
+
+This builds `gbz-base` without GAF-base query options and omits the `gaf-base` binary.
+
 ## GBZ-base construction
 
 ### Basic construction
@@ -359,3 +367,4 @@ DOI: [10.64898/2026.07.10.737775](https://doi.org/10.64898/2026.07.10.737775)
 ## Notes
 
 * The included `.cargo/config.toml` sets the target CPU to `native`.
+* GAF-base support is enabled with the default feature `gaf-base`. Build with `default-features = false` (or `--no-default-features`) for Windows or GBZ-only builds without `htscodecs-wrapper`.

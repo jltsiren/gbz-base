@@ -16,6 +16,8 @@ jobs:
     - uses: actions/checkout@v4
     - name: Run tests
       run: cargo test
+    - name: Run tests (no default features)
+      run: cargo test --no-default-features
     - name: Build docs
       run: cargo doc
     - name: Release build
@@ -30,3 +32,13 @@ jobs:
       run: cargo doc
     - name: Release build
       run: cargo build --release
+  Windows:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Run tests
+      run: cargo test --no-default-features
+    - name: Build docs
+      run: cargo doc --no-default-features
+    - name: Release build
+      run: cargo build --release --no-default-features

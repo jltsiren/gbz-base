@@ -285,7 +285,8 @@ impl NodeIdCluster {
 /// Initially there is a single cluster containing all node ids.
 /// Each cluster is recursively split at the longest gap between successive identifiers.
 /// The recursion stops when the length of the longest gap is at most `threshold`.
-/// This can be useful for partitioning a [`crate::Subgraph`] into multiple ranges before querying [`crate::GAFBase`].
+#[cfg_attr(feature = "gaf-base", doc = "This can be useful for partitioning a [`crate::Subgraph`] into multiple ranges before querying [`crate::GAFBase`].")]
+#[cfg_attr(not(feature = "gaf-base"), doc = "This can be useful for partitioning a [`crate::Subgraph`] into multiple ranges before querying a GAF-base.")]
 ///
 /// # Examples
 ///
