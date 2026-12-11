@@ -2,7 +2,7 @@
 //!
 //! # GBZ-base
 //!
-//! This is a prototype for storing a GBZ graph in a SQLite database.
+//! This is an SQLite database storing a GBZ graph.
 //! It is intended for interactive applications that need immediate access to the graph.
 //! In such applications, the overhead from loading the GBZ graph into memory can be significant (e.g. 20 seconds for a human graph).
 //! As long as the application needs only a fraction of the entire graph (e.g. 1 Mbp context in a human graph), using the database is faster than loading the graph.

@@ -28,7 +28,8 @@ You will then have the following binaries in `target/release/`:
   * `gaf-base decompress` converts GAF-base back to GAF (`db2gaf` until version 0.5.1).
   * `gaf-base batch` executes multiple GAF-base queries.
 
-GAF-base support is enabled by default via the `gaf-base` feature, which requires `htscodecs-wrapper` (currently supported only on Unix-like systems). On Windows or for GBZ-only builds, disable default features:
+GAF-base support is enabled by default via the `gaf-base` feature, which requires `htscodecs-wrapper` (currently supported only on Unix-like systems).
+On Windows or for GBZ-only builds, disable default features:
 
 ```sh
 cargo build --release --no-default-features
@@ -360,9 +361,9 @@ If you are not targeting the browser, you will have to open and read the files a
 
 ## Citing GBZ-base and GAF-base
 
-Jouni Sirén, Benedict Paten, and the Human Pangenome Reference Consortium: **GBZ-base and GAF-base: Indexed pangenome file formats**.
-bioRxiv, 2026.
-DOI: [10.64898/2026.07.10.737775](https://doi.org/10.64898/2026.07.10.737775)
+Jouni Sirén, Benedict Paten, and the Human Pangenome Reference Consortium: **GBZ-base and GAF-base: indexed pangenome file formats**.
+Bioinformatics 42(11):btag796, 2026.
+DOI: [10.1093/bioinformatics/btag796](https://doi.org/10.1093/bioinformatics/btag796)
 
 ## Notes
 

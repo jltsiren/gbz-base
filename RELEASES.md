@@ -1,5 +1,11 @@
 # GBZ-base releases
 
+## GBZ-base 0.7.1 (2026-12-11)
+
+* Windows support for GBZ-base but not for GAF-base:
+  * GAF-base is now behind default feature `gaf-base`.
+  * HTSlib assumes a GCC-like compiler, making `htscodecs-wrapper` impossible to build with default Windows tools.
+
 ## GBZ-base 0.7.0 (2026-11-21)
 
 * Database versions: GBZ-base version 4, GAF-base version 4
